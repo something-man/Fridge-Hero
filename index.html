@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fridge Hero</title>
+    <!-- Modern Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary-gradient: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+            --input-border: #cbd5e1;
+            --input-focus: #8b5cf6;
+            --input-bg: #f8fafc;
+            --chip-bg: #e2e8f0;
+            --chip-hover: #cbd5e1;
+            --error-color: #ef4444;
+            --recipe-bg: linear-gradient(to bottom right, #f8fafc, #ffffff);
+            --recipe-border: #e2e8f0;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-border: #334155;
+            --input-bg: #0f172a;
+            --chip-bg: #334155;
+            --chip-hover: #475569;
+            --recipe-bg: linear-gradient(to bottom right, #1e293b, #0f172a);
+            --recipe-border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 480px;
+            padding: 40px 32px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Decorative top gradient edge */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: var(--primary-gradient);
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 24px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: auto;
+            padding: 0;
+            box-shadow: none;
+            opacity: 0.8;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            opacity: 1;
+            box-shadow: none;
+            background: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+            margin-top: 10px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--input-border);
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s ease;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+        }
+
+        .input-group input:focus {
+            border-color: var(--input-focus);
+            background-color: var(--card-bg);
+            box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.15);
+        }
+        
+        .input-group input.error {
+            border-color: var(--error-color);
+            background-color: rgba(239, 68, 68, 0.05);
+        }
+
+        /* Shake animation for errors */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Pantry Chips */
+        .pantry-section {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        
+        .pantry-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .chip {
+            background-color: var(--chip-bg);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .chip:hover {
+            background-color: var(--chip-hover);
+            transform: translateY(-1px);
+        }
+
+        .inline-error {
+            color: var(--error-color);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 12px;
+            min-height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary-gradient);
+            color: white;
+            font-size: 1.15rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(139, 92, 246, 0.35);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 5px 10px rgba(139, 92, 246, 0.25);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .reset-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 16px;
+            width: auto;
+            padding: 0;
+            box-shadow: none;
+            margin-left: auto;
+            margin-right: auto;
+            display: none;
+            text-decoration: underline;
+        }
+        
+        .reset-btn:hover {
+            color: var(--text-main);
+            background: none;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Result Area Styling */
+        .result-card {
+            margin-top: 32px;
+            background: var(--recipe-bg);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--recipe-border);
+            display: none;
+            animation: slideUp 0.5s ease forwards;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading {
+            text-align: center;
+            display: none;
+            margin-top: 24px;
+            color: var(--input-focus);
+            font-weight: 600;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* Generated Content Styles */
+        .dish-name {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            text-align: center;
+            line-height: 1.2;
+        }
+        
+        .prep-time {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .recipe-steps {
+            list-style-type: decimal;
+            padding-left: 20px;
+            margin-bottom: 20px;
+        }
+
+        .recipe-steps li {
+            margin-bottom: 14px;
+            color: var(--text-main);
+            font-size: 1.05rem;
+            padding-left: 8px;
+        }
+
+        .recipe-steps li::marker {
+            color: var(--input-focus);
+            font-weight: 800;
+        }
+        
+        .chef-tip {
+            background-color: var(--input-bg);
+            border-left: 4px solid var(--input-focus);
+            padding: 16px;
+            border-radius: 0 12px 12px 0;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            margin-top: 20px;
+            font-style: italic;
+        }
+        
+        .chef-tip strong {
+            color: var(--input-focus);
+            font-style: normal;
+        }
+
+        .api-key-warning {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--error-color);
+            padding: 14px;
+            border-radius: 12px;
+            margin-top: 24px;
+            font-size: 0.95rem;
+            text-align: center;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            display: none;
+        }
+
+        /* Responsive Layout */
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px 20px;
+            }
+            .header h1 {
+                font-size: 2rem;
+            }
+            .dish-name {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container" id="appContainer">
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" id="themeBtn" aria-label="Toggle Dark Mode" title="Toggle Theme">🌙</button>
+
+        <div class="header">
+            <h1>🧑‍🍳 Fridge Hero</h1>
+            <p>Turn your leftovers into a culinary masterpiece.</p>
+        </div>
+
+        <div class="input-group">
+            <label for="ing1">Ingredient 1</label>
+            <input type="text" id="ing1" placeholder="e.g. Chicken" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+            <label for="ing2">Ingredient 2</label>
+            <input type="text" id="ing2" placeholder="e.g. Rice" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+            <label for="ing3">Ingredient 3</label>
+            <input type="text" id="ing3" placeholder="e.g. Soy Sauce" autocomplete="off">
+        </div>
+
+        <div class="pantry-section">
+            <div class="pantry-title">⚡ Quick Add Pantry Items</div>
+            <div class="chips-container" id="pantryChips">
+                <div class="chip">Garlic</div>
+                <div class="chip">Onions</div>
+                <div class="chip">Pasta</div>
+                <div class="chip">Eggs</div>
+                <div class="chip">Tomato</div>
+                <div class="chip">Cheese</div>
+                <div class="chip">Butter</div>
+                <div class="chip">Mushrooms</div>
+            </div>
+        </div>
+
+        <div id="errorMsg" class="inline-error"></div>
+
+        <button id="cookBtn">Cook Magic ✨</button>
+        <button id="resetBtn" class="reset-btn">Clear ingredients</button>
+
+        <div id="loading" class="loading">
+            Chef AI is thinking... 🍳
+        </div>
+
+        <div id="warning" class="api-key-warning">
+            ⚠️ <strong>Missing API Key!</strong><br>
+            Please check the <code>index.html</code> file and ensure your Gemini API Key is valid.
+        </div>
+
+        <div id="resultCard" class="result-card">
+            <div id="recipeContent">
+                <!-- AI Recipe will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 🔑 PUT YOUR GEMINI API KEY BELOW
+        // ==========================================
+        const API_KEY = "AIzaSyCXi_hVZ_Bocm7WWk_YFyh8vLdqdPnvzJ0";
+
+        // DOM Elements
+        const inputs = [
+            document.getElementById('ing1'),
+            document.getElementById('ing2'),
+            document.getElementById('ing3')
+        ];
+        const button = document.getElementById('cookBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultCard = document.getElementById('resultCard');
+        const loading = document.getElementById('loading');
+        const warning = document.getElementById('warning');
+        const recipeContent = document.getElementById('recipeContent');
+        const errorMsg = document.getElementById('errorMsg');
+        const appContainer = document.getElementById('appContainer');
+        const themeBtn = document.getElementById('themeBtn');
+
+        // ----- THEME TOGGLE LOGIC -----
+        let isDarkMode = false;
+        themeBtn.addEventListener('click', () => {
+            isDarkMode = !isDarkMode;
+            if (isDarkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                themeBtn.textContent = '☀️';
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                themeBtn.textContent = '🌙';
+            }
+        });
+
+        // ----- PANTRY CHIPS LOGIC -----
+        const chips = document.querySelectorAll('.chip');
+        chips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                const ingredient = chip.textContent;
+                // Find first empty input
+                const emptyInput = inputs.find(input => input.value.trim() === '');
+                if (emptyInput) {
+                    emptyInput.value = ingredient;
+                    errorMsg.style.opacity = '0';
+                    emptyInput.classList.remove('error');
+                    checkInputsFilled();
+                } else {
+                    // If all full, flash the container gently to indicate full
+                    appContainer.classList.add('shake');
+                    setTimeout(() => appContainer.classList.remove('shake'), 400);
+                }
+            });
+        });
+
+        // Clear inputs
+        resetBtn.addEventListener('click', () => {
+            inputs.forEach(input => {
+                input.value = '';
+                input.classList.remove('error');
+            });
+            errorMsg.style.opacity = '0';
+            resultCard.style.display = 'none';
+            resetBtn.style.display = 'none';
+        });
+
+        // Show reset button if any input has text
+        function checkInputsFilled() {
+            const hasText = inputs.some(input => input.value.trim() !== '');
+            resetBtn.style.display = hasText ? 'block' : 'none';
+        }
+        inputs.forEach(input => input.addEventListener('input', () => {
+            input.classList.remove('error');
+            errorMsg.style.opacity = '0';
+            checkInputsFilled();
+        }));
+
+        // ----- MAIN MAGIC BUTTON LOGIC -----
+        button.addEventListener('click', async () => {
+            const vals = inputs.map(i => i.value.trim());
+            
+            // Validation
+            let hasError = false;
+            inputs.forEach((input, index) => {
+                if (!vals[index]) {
+                    input.classList.add('error');
+                    hasError = true;
+                }
+            });
+
+            if (hasError) {
+                errorMsg.textContent = "Please fill completely to cook! 🥕";
+                errorMsg.style.opacity = '1';
+                appContainer.classList.add('shake');
+                setTimeout(() => appContainer.classList.remove('shake'), 400);
+                return;
+            }
+
+            if (API_KEY === "YOUR_API_KEY_HERE" || !API_KEY) {
+                warning.style.display = 'block';
+                return;
+            }
+
+            // Reset UI for loading
+            warning.style.display = 'none';
+            resultCard.style.display = 'none';
+            errorMsg.style.opacity = '0';
+            loading.style.display = 'block';
+            button.disabled = true;
+            button.innerHTML = "Loading...";
+
+            // Enhanced Prompt for richer output
+            const prompt = `Act as an expert chef. I have exactly three ingredients: ${vals[0]}, ${vals[1]}, and ${vals[2]}. 
+            Give me a fancy, creative dish name using these ingredients. 
+            Also provide a simple 3-step recipe, an estimated total prep & cook time, and one single "Pro Chef Tip" to make it taste way better.
+            You must reply ONLY with the exact HTML snippet below populated with the real content. Do NOT use markdown blocks.
+            
+            <div class="dish-name">Your Fancy Dish Name Here</div>
+            <div class="prep-time">⏱️ Estimated Time: X mins</div>
+            <ol class="recipe-steps">
+                <li>Step 1 description</li>
+                <li>Step 2 description</li>
+                <li>Step 3 description</li>
+            </ol>
+            <div class="chef-tip"><strong>💡 Chef's Secret:</strong> Your pro tip here.</div>`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error?.message || "Failed to fetch from Gemini API");
+                }
+
+                const aiResponseText = data.candidates[0].content.parts[0].text;
+                const cleanContent = aiResponseText.replace(/```(html)?|```/gi, '').trim();
+
+                recipeContent.innerHTML = cleanContent;
+                loading.style.display = 'none';
+                resultCard.style.display = 'block';
+
+            } catch (error) {
+                loading.style.display = 'none';
+                errorMsg.textContent = "Error: " + error.message;
+                errorMsg.style.opacity = '1';
+                console.error(error);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = "Cook Magic ✨";
+            }
+        });
+    </script>
+</body>
+
+</html>
